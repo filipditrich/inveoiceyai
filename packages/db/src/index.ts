@@ -233,6 +233,7 @@ export {
   listDriveIndex,
   listMemberWorkspaces,
   readDriveIndexEtag,
+  recordDriveArtifactByteSize,
   revokeDriveDevice,
   revokeDriveDeviceByTokenHash,
   touchDriveDevice,

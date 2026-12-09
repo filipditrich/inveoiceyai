@@ -83,5 +83,6 @@ two steps (add nullable + backfill, then tighten), as
 | `2026-09-03-perf-indexes.sql`                         | `invoices_workspace_updated_idx` for the dashboard recent-invoices list            |
 | `2026-09-04-plan34-guest-issuance.sql`                | Plan 34 S0 — guest workspace columns, `guest_issues` allowance reservations        |
 | `2026-09-10-plan38-pocket-notifications.sql`          | Plan 38 — Pocket devices, pairing grants, durable notification outbox and delivery |
+| `2026-12-09-artifact-byte-sizes.sql`                  | `invoices.pdf_byte_size` / `isdoc_byte_size` so Invoicey Drive shows real sizes    |
 
 Apply Plan 19 before deploying referral routes (`/r/*`, `/settings/account/referrals`, admin users list).

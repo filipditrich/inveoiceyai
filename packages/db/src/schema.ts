@@ -367,6 +367,10 @@ export const invoices = pgTable(
     pdfSha256: text("pdf_sha256"),
     /** SHA-256 of the immutable issued ISDOC bytes (hex). */
     isdocSha256: text("isdoc_sha256"),
+    /** Byte length of the stored PDF; Invoicey Drive reports it to Finder before download. */
+    pdfByteSize: integer("pdf_byte_size"),
+    /** Byte length of the stored ISDOC XML. */
+    isdocByteSize: integer("isdoc_byte_size"),
     pdfGeneratedAt: timestamp("pdf_generated_at", { withTimezone: true }),
     /**
      * Provenance for imported invoices.

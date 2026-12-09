@@ -119,10 +119,13 @@ export async function ensureInvoiceArtifacts(options: {
   let isdocUrl = row.isdocUrl;
   let pdfSha256 = row.pdfSha256 ?? undefined;
   let isdocSha256 = row.isdocSha256 ?? undefined;
+  let pdfByteSize = row.pdfByteSize;
+  let isdocByteSize = row.isdocByteSize;
 
   if (!pdfUrl) {
     const pdfBytes = await renderInvoicePdf(parsed.data);
     pdfSha256 = sha256(pdfBytes);
+    pdfByteSize = pdfBytes.byteLength;
     pdfUrl = await uploadBytes(
       pdfBytes,
       names.pdf,
@@ -133,6 +136,7 @@ export async function ensureInvoiceArtifacts(options: {
   if (!isdocUrl) {
     const xml = renderIsdoc(parsed.data);
     isdocSha256 = sha256(xml);
+    isdocByteSize = Buffer.byteLength(xml, "utf8");
     isdocUrl = await uploadBytes(
       xml,
       names.isdoc,
@@ -149,6 +153,8 @@ export async function ensureInvoiceArtifacts(options: {
       isdocUrl,
       pdfSha256,
       isdocSha256,
+      pdfByteSize,
+      isdocByteSize,
       pdfGeneratedAt,
       updatedAt: pdfGeneratedAt,
     })

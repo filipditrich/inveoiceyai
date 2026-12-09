@@ -68,6 +68,9 @@ export interface DriveIndexItem {
   layoutRelPath: string;
   pdfSha256: string;
   isdocSha256: string;
+  /** Stored artifact length; null until the server has measured it. */
+  pdfByteSize: number | null;
+  isdocByteSize: number | null;
   hasIsdoc: boolean;
   includeIsdoc: boolean;
   issuedAt: string;
@@ -437,7 +440,7 @@ async function readDriveIndexStamps(
   const [row] = await db
     .select({
       invoiceCount: count(),
-      invoiceStamp: sql<string>`md5(coalesce(string_agg(${invoices.id}::text || '|' || coalesce(${invoices.updatedAt}::text, ''), ',' order by ${invoices.id}::text), ''))`,
+      invoiceStamp: sql<string>`md5(coalesce(string_agg(${invoices.id}::text || '|' || coalesce(${invoices.updatedAt}::text, '') || '|' || coalesce(${invoices.pdfByteSize}::text, '') || '|' || coalesce(${invoices.isdocByteSize}::text, ''), ',' order by ${invoices.id}::text), ''))`,
       issuerStamp: sql<string>`md5(coalesce(string_agg(${issuerBusinesses.id}::text || '|' || coalesce(${issuerBusinesses.updatedAt}::text, '') || '|' || coalesce(${issuerBusinesses.snapshot}->>'name', ''), ',' order by ${issuerBusinesses.id}::text), ''))`,
     })
     .from(invoices)
@@ -466,6 +469,8 @@ interface DriveIndexInvoiceRow {
   isdocUrl: string | null;
   pdfSha256: string | null;
   isdocSha256: string | null;
+  pdfByteSize: number | null;
+  isdocByteSize: number | null;
   artifactsImmutable: number;
   importCompleteness: string | null;
   language: string | null;
@@ -500,6 +505,8 @@ export async function listDriveIndex(
       isdocUrl: invoices.isdocUrl,
       pdfSha256: invoices.pdfSha256,
       isdocSha256: invoices.isdocSha256,
+      pdfByteSize: invoices.pdfByteSize,
+      isdocByteSize: invoices.isdocByteSize,
       artifactsImmutable: invoices.artifactsImmutable,
       importCompleteness: invoices.importCompleteness,
       language: sql<
@@ -570,6 +577,8 @@ function mapDriveIndexItems(
       layoutRelPath: layout.relPath,
       pdfSha256: row.pdfSha256 ?? "",
       isdocSha256: row.isdocSha256 ?? "",
+      pdfByteSize: row.pdfByteSize,
+      isdocByteSize: row.isdocByteSize,
       hasIsdoc: Boolean(row.isdocUrl),
       includeIsdoc: scope.settings.includeIsdoc && Boolean(row.isdocUrl),
       issuedAt: row.issuedAt.toISOString(),
@@ -587,6 +596,31 @@ function mapDriveIndexItems(
     });
   }
   return items;
+}
+
+/**
+ * Records the measured length of a stored artifact once. Only fills an empty
+ * column, so a racing download cannot overwrite a value set at issue.
+ */
+export async function recordDriveArtifactByteSize(
+  db: InvoiceyDb,
+  input: { invoiceId: string; kind: "pdf" | "isdoc"; byteSize: number },
+): Promise<void> {
+  if (input.kind === "pdf") {
+    await db
+      .update(invoices)
+      .set({ pdfByteSize: input.byteSize })
+      .where(
+        and(eq(invoices.id, input.invoiceId), isNull(invoices.pdfByteSize)),
+      );
+    return;
+  }
+  await db
+    .update(invoices)
+    .set({ isdocByteSize: input.byteSize })
+    .where(
+      and(eq(invoices.id, input.invoiceId), isNull(invoices.isdocByteSize)),
+    );
 }
 
 function driveIssuerName(name: string | null): string {
