@@ -1,4 +1,5 @@
 import { requireDriveDevice } from "@/lib/drive/device-auth";
+import { recordServedByteSize } from "@/lib/drive/record-served-byte-size";
 import { serveInvoiceIsdoc } from "@/lib/serve-invoice-file";
 import { NextResponse } from "next/server";
 
@@ -41,7 +42,13 @@ export async function GET(request: Request, ctx: { params: Params }) {
       })) ?? row;
   }
   try {
-    return await serveInvoiceIsdoc(row, "attachment");
+    return await recordServedByteSize({
+      response: await serveInvoiceIsdoc(row, "attachment"),
+      invoiceId: row.id,
+      kind: "isdoc",
+      storedUrl: row.isdocUrl,
+      recordedSize: row.isdocByteSize,
+    });
   } catch (cause) {
     const message =
       cause instanceof Error ? cause.message : "isdoc render failed";

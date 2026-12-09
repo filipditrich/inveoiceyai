@@ -15,6 +15,8 @@ const required = new Map([
     new Set([
       "pdf_sha256",
       "isdoc_sha256",
+      "pdf_byte_size",
+      "isdoc_byte_size",
       "paid_amount",
       "payment_state",
       "payment_account_iban",

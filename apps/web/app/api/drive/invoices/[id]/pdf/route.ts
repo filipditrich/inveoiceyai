@@ -1,4 +1,5 @@
 import { requireDriveDevice } from "@/lib/drive/device-auth";
+import { recordServedByteSize } from "@/lib/drive/record-served-byte-size";
 import { serveInvoicePdf } from "@/lib/serve-invoice-file";
 import { NextResponse } from "next/server";
 
@@ -37,7 +38,13 @@ export async function GET(request: Request, ctx: { params: Params }) {
       })) ?? row;
   }
   try {
-    return await serveInvoicePdf(row, "attachment");
+    return await recordServedByteSize({
+      response: await serveInvoicePdf(row, "attachment"),
+      invoiceId: row.id,
+      kind: "pdf",
+      storedUrl: row.pdfUrl,
+      recordedSize: row.pdfByteSize,
+    });
   } catch (cause) {
     const message =
       cause instanceof Error ? cause.message : "pdf render failed";
