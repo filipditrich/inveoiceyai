@@ -6,15 +6,15 @@ A macOS companion that shows issued invoices as files in Finder (Invoicey Drive)
 
 ## Inputs / outputs
 
-| Name                                | Type   | Notes                                                                                                            |
-| ----------------------------------- | ------ | ---------------------------------------------------------------------------------------------------------------- |
-| `DriveLayoutTemplate`               | string | Path under issuer. Tokens + `/`. Default `{year}/{kind}_{number}`                                                |
-| `DriveDevice`                       | row    | User-owned Mac install: name, public id, token hash, last seen, revoked                                          |
-| `DriveIndexItem`                    | JSON   | `invoiceId`, `workspaceId`, `issuerId`, display names, `layoutRelPath`, `pdfSha256`, `issuedAt`, `displayStatus` |
-| `GET /api/drive/index`              | list   | Issued, non-cancelled invoices the device may see                                                                |
-| `GET /api/drive/invoices/:id/pdf`   | bytes  | Canonical PDF; device token                                                                                      |
-| `GET /api/drive/invoices/:id/isdoc` | bytes  | Optional sibling                                                                                                 |
-| File Provider domain                | Finder | Root = Invoicey Drive                                                                                            |
+| Name                                | Type   | Notes                                                                                                                           |
+| ----------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| `DriveLayoutTemplate`               | string | Path under issuer. Tokens + `/`. Default `{year}/{kind}_{number}`                                                               |
+| `DriveDevice`                       | row    | User-owned Mac install: name, public id, token hash, last seen, revoked                                                         |
+| `DriveIndexItem`                    | JSON   | `invoiceId`, `workspaceId`, `issuerId`, display names, `layoutRelPath`, `pdfSha256`, `pdfByteSize`, `issuedAt`, `displayStatus` |
+| `GET /api/drive/index`              | list   | Issued, non-cancelled invoices the device may see                                                                               |
+| `GET /api/drive/invoices/:id/pdf`   | bytes  | Canonical PDF; device token                                                                                                     |
+| `GET /api/drive/invoices/:id/isdoc` | bytes  | Optional sibling                                                                                                                |
+| File Provider domain                | Finder | Root = Invoicey Drive                                                                                                           |
 
 Drafts never appear. Cancelled invoices leave the tree. Every issued `docType` (invoice, credit note, proforma, advance) appears, including historical imports that have a canonical PDF. Native issued invoices appear even when `pdf_url` is missing: the PDF route persists if UploadThing is configured, otherwise it renders the frozen payload (same as the website). Imports without a stored PDF stay omitted. Lose workspace membership → those invoices leave the index.
 
@@ -81,7 +81,7 @@ See [ADR 0042](../decisions/0042-drive-device-pairing.md).
 
 1. The menu-bar app polls `GET /api/drive/index` every 15 minutes, on wake, and on Sync now. The File Provider reads the same cached index and does not poll on its own. The server answers `304` when the index is unchanged and selects only the columns the tree needs. 15 minutes is past Neon’s 5-minute scale-to-zero, so an idle Mac lets compute suspend. APNs is out of Plan 30.
 2. Diff against local enumerator by `invoiceId`.
-3. New / hash-changed: mark File Provider item dirty; download on open (dataless until then).
+3. New / hash-changed: mark File Provider item dirty; download on open (dataless until then). Placeholders carry `pdfByteSize` / `isdocByteSize` so Finder shows the real size. The server fills them at issue, on the first Drive download of a stored file, or through `apps/web/scripts/backfill-artifact-byte-sizes.ts`; `null` means not measured yet.
 4. Mirror folder (if set): write the same relative path under the bookmark. Skip when SHA-256 matches. After download **and** skip, set the Finder color label from `displayStatus` (paid = green, unpaid/future = orange, overdue = red). Do not put status in the filename. Do not wipe user `tagNames`. Labels are local Finder metadata; they often do not survive Proton/iCloud. Delete-from-mirror restores on next sync, same as Finder.
 5. Removed from index: remove from domain and mirror (Trash locally; do not call Invoicey cancel).
 
