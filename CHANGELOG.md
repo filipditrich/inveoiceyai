@@ -1,3 +1,17 @@
+## [1.63.0](https://github.com/filipditrich/inveoiceyai/compare/v1.62.13...v1.63.0) (2026-12-09)
+
+### Features
+
+* **db:** store artifact byte sizes and serve them in the Drive index ([d8a483f](https://github.com/filipditrich/inveoiceyai/commit/d8a483f8ebeaf4dfca9b662199a364b846c0504f))
+
+### Bug Fixes
+
+* **web:** record Drive download sizes and backfill existing invoices ([6e5efd3](https://github.com/filipditrich/inveoiceyai/commit/6e5efd366ce5d87375d1774071ad93a051014abb))
+
+### Documentation
+
+* describe Drive placeholder byte sizes ([1ab5b1d](https://github.com/filipditrich/inveoiceyai/commit/1ab5b1dab9643177cfb23cabbb52dee4d4dcc60a))
+
 ## [1.62.13](https://github.com/filipditrich/inveoiceyai/compare/v1.62.12...v1.62.13) (2026-10-21)
 
 ### Bug Fixes
