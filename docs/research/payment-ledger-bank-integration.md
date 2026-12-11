@@ -1,23 +1,25 @@
 # Research: Payment ledger and bank integration
 
-**Status:** Fio selected and shipping; further direct bank adapters deferred
+**Status:** Fio and MONETA supported; further connectivity under renewed diligence
 
-**Researched:** 2026-08-13 (initial) · **Refreshed:** 2026-08-15 (Czech bank API matrix)
+**Researched:** 2026-08-13 (initial) · **Refreshed:** 2026-09-10
 
 **Selected:** 2026-08-15
 
 ## Outcome
 
-The first pilot user will move future invoice settlement from Komerční banka to
-an existing Fio account. Invoicey therefore builds a provider-neutral payment
-ledger and uses **Fio as the only live read-only adapter**.
+The first pilot user moved future invoice settlement from Komerční banka to an
+existing Fio account. Invoicey therefore built a provider-neutral payment
+ledger, first with Fio and subsequently with **MONETA as a second live read-only
+adapter**.
 
-**2026-08-15 diligence:** other common Czech banks (and Revolut) were reviewed
-for workspace-configurable statement/history APIs comparable to Fio. Except for
-Fio, every option is either paid, certificate/OAuth-heavy, PSD2-TPP-only, or
-CSV/email-only. **No additional bank adapters will be built for now.** Keep the
-provider-neutral ledger so a later adapter (or Finbricks-class aggregator) can
-plug in without rewriting matching.
+**2026-09-10 diligence:** the earlier conclusion that the only meaningful route
+beyond Fio/MONETA was Finbricks was too narrow. KB ADAA is a credible proprietary
+business API; CREDITAS may admit approved partner applications; and GoCardless,
+Kontomatik and Salt Edge all offer plausible licensed aggregation routes in
+addition to Finbricks. The statutory PSD2 APIs do exist, but production access is
+for regulated AISPs rather than arbitrary account-holder applications. See the
+full [Czech bank connectivity deep research](./czech-bank-connectivity-2026.md).
 
 The selected implementation is specified in
 [`specs/payment-ledger-fio.md`](../specs/payment-ledger-fio.md), decided in
@@ -120,25 +122,25 @@ Two access models matter:
 
 ### Summary matrix
 
-| Provider                       | Account-holder API?                     | History / statements                    | Cost (typical, account holder)                                        | Auth / setup                                 | Workspace-pasteable? | Priority for Invoicey                              |
-| ------------------------------ | --------------------------------------- | --------------------------------------- | --------------------------------------------------------------------- | -------------------------------------------- | -------------------- | -------------------------------------------------- |
-| **Fio**                        | Yes                                     | Transactions + statements, many formats | **Free**                                                              | Monitoring token in IB                       | **Yes**              | **Supported**                                      |
-| **MONETA**                     | Yes                                     | Balances, tx history, statements        | **Free**                                                              | API token + service contract in IB           | **Yes**              | **Supported** (VIP AISP; token ≤90d; history ≤90d) |
-| ČSOB Business Connector        | Yes                                     | Statements / avíza (file API)           | **Free** (business CEB)                                               | mTLS cert via CEB                            | Cert + passphrase    | Deferred — free but cert-heavy                     |
-| CREDITAS                       | Historically token; moving to ČOBS PSD2 | Tx / export                             | Historically free                                                     | Token or PSD2 depending on era               | Unclear post-2025    | Deferred — re-check before any build               |
-| Komerční banka (ADAA / STATDA) | Yes (Business API)                      | Live tx (ADAA) + statements (STATDA)    | **0 / 100 / 500 Kč/mo** by frequency (from 2025-11); ≤50 uses/mo free | App registration + OAuth2                    | No (OAuth refresh)   | Deferred — freemium + heavy setup                  |
-| Raiffeisenbank Premium API     | Yes                                     | Tx (often ≤90 days) + statements        | **~500 Kč/mo** + possible annual rights fee                           | ClientID + mTLS PKCS#12; yearly cert unblock | Cert-heavy           | Deferred — paid + ops pain                         |
-| Česká spořitelna Premium API   | Yes                                     | Statements / history                    | **300 Kč / account / mo**                                             | Developer portal + bank onboarding           | Medium               | Deferred — paid                                    |
-| Revolut Business               | Yes (Grow+)                             | Accounts, tx, webhooks                  | Grow plan **~850–1 000 Kč/mo** (no API on Basic)                      | X.509 + JWT OAuth                            | Medium–heavy         | Deferred — good API, not free                      |
-| Partners Banka                 | No (PSD2 only)                          | AIS after TPP consent                   | Free for licensed TPP                                                 | QSeal + OAuth                                | No                   | Skip                                               |
-| mBank CZ                       | No (PSD2 only)                          | AIS after TPP consent                   | Free for licensed TPP                                                 | QSealC + mTLS                                | No                   | Skip                                               |
-| Air Bank                       | No (PSD2 only)                          | AIS after TPP consent                   | Free for licensed TPP                                                 | eIDAS + OAuth (refresh ~180d)                | No                   | Skip — CSV/email workaround only                   |
-| UniCredit / Trinity            | PSD2 / weak                             | Limited                                 | TPP path                                                              | TPP                                          | No                   | Skip                                               |
+| Provider                       | Account-holder API?              | History / statements                    | Cost (typical, account holder)                                                             | Auth / setup                                 | Workspace-pasteable? | Priority for Invoicey                              |
+| ------------------------------ | -------------------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------ | -------------------------------------------- | -------------------- | -------------------------------------------------- |
+| **Fio**                        | Yes                              | Transactions + statements, many formats | **Free**                                                                                   | Monitoring token in IB                       | **Yes**              | **Supported**                                      |
+| **MONETA**                     | Yes                              | Balances, tx history, statements        | **Free**                                                                                   | API token + service contract in IB           | **Yes**              | **Supported** (VIP AISP; token ≤90d; history ≤90d) |
+| ČSOB Business Connector        | Yes                              | Statements / avíza (file API)           | Contractual; current public price unverified                                               | mTLS cert via CEB                            | Cert + passphrase    | Deferred — enterprise and cert-heavy               |
+| CREDITAS                       | Partner-gated account-holder key | Tx / export                             | Not sufficiently public                                                                    | Bearer key after bank app approval           | Yes after approval   | Commercial discovery before any build              |
+| Komerční banka (ADAA / STATDA) | Yes (Business API)               | Live tx (ADAA) + statements (STATDA)    | **0 / 100 / 500 Kč/mo** by frequency (from 2025-11); ≤50 pages/mo free for legacy channels | App registration + OAuth2                    | No (OAuth refresh)   | **Next direct sandbox prototype**                  |
+| Raiffeisenbank Premium API     | Yes                              | Tx (often ≤90 days) + statements        | **~500 Kč/mo** + possible annual rights fee                                                | ClientID + mTLS PKCS#12; yearly cert unblock | Cert-heavy           | Deferred — paid + ops pain                         |
+| Česká spořitelna Premium API   | Yes                              | Statements / history                    | **300 Kč / account / mo**                                                                  | Developer portal + bank onboarding           | Medium               | Deferred — paid                                    |
+| Revolut Business               | Yes (Grow+)                      | Accounts, tx, webhooks                  | Grow plan **~850–1 000 Kč/mo** (no API on Basic)                                           | X.509 + JWT OAuth                            | Medium–heavy         | Deferred — good API, not free                      |
+| Partners Banka                 | No (PSD2 only)                   | AIS after TPP consent                   | Statutory access for licensed TPP                                                          | QSeal + OAuth                                | No                   | Aggregator / own AISP                              |
+| mBank CZ                       | No (PSD2 only)                   | AIS after TPP consent                   | Statutory access for licensed TPP                                                          | QSealC + mTLS                                | No                   | Aggregator / own AISP                              |
+| Air Bank                       | No (PSD2 only)                   | AIS after TPP consent                   | Statutory access for licensed TPP                                                          | eIDAS + OAuth (refresh ~180d)                | No                   | Aggregator / own AISP                              |
+| UniCredit / Trinity            | PSD2 and enterprise channels     | Bank-dependent                          | TPP or contractual                                                                         | TPP / host-to-host                           | No                   | Aggregator; enterprise demand-led                  |
 
-**Product stance:** keep Fio and MONETA as the pasteable-token adapters. Revisit
-this matrix when (a) user bank mix shows clear demand for another bank, or (b) a
-licensed multibank intermediary (e.g. Finbricks) has acceptable small-OSVČ
-economics.
+**Updated product stance:** keep Fio and MONETA as the pasteable-token adapters;
+request CREDITAS partner terms; prototype KB ADAA in its sandbox; and compare
+Finbricks, GoCardless, Kontomatik and Salt Edge using real Czech business-account
+fixtures before selecting broad multibank coverage.
 
 ### What “shitty setup” means in practice
 
@@ -193,14 +195,16 @@ separate commercial, security, and technical adapter.
   [spec](../specs/payment-ledger-moneta.md)). Token ≤90 days; history ≤90 days.
 - Confirm token lifetime / IB-login refresh behaviour before committing.
 
-#### Komerční banka Business API (deferred)
+#### Komerční banka Business API (next direct prototype candidate)
 
 - **ADAA:** accounts, balances, transaction history, optional movement
   notifications.
 - **STATDA:** statement download (KM/BEST; XML planned 2026).
 - From 2025-11: freemium by frequency (≤50 uses/mo free; then 100 or 500 Kč/mo).
 - OAuth2 + registered third-party app — not a pasteable monitoring token.
-- Attractive only if many users stay on KB and accept fees/setup.
+- The strongest production-documented direct candidate after Fio/MONETA. Run a
+  sandbox proof of client registration, OAuth, transaction fidelity and event
+  subscriptions before making a roadmap commitment.
 
 #### Raiffeisenbank Premium API (deferred)
 
@@ -216,13 +220,17 @@ separate commercial, security, and technical adapter.
 
 #### ČSOB Business Connector (deferred)
 
-- Free for business CEB clients; automated statements and advices.
+- Business CEB channel for automated statements and advices; obtain current
+  contractual pricing before quoting it as free.
 - Certificate-based file/API channel — more enterprise-shaped than Fio.
 
-#### CREDITAS (deferred)
+#### CREDITAS (commercial discovery candidate)
 
-- Accounting tools historically used AccountId + security key from IB.
-- Late 2025 movement toward ČOBS PSD2 — re-validate auth model before any work.
+- The current bank page still documents an account-holder security key, but only
+  for bank-approved partner applications or CNB-licensed applications.
+- CREDITAS One is migrating the separate statutory PSD2 interface to COBS and
+  OAuth2. Obtain written confirmation that the partner-key API survives the
+  migration before any implementation.
 
 #### Revolut Business (deferred)
 
@@ -256,12 +264,14 @@ boundary, subject to contract and exact service structure.
   but Invoicey must validate the current bank list, history depth, consent
   renewal, availability, data fields, and small-customer economics directly.
 
-Other European aggregators should be treated as diligence candidates, not
-assumed substitutes. For example, Enable Banking's current Czech-market page
-says it does not provide services directly to payment-service users residing in
-the Czech Republic, and availability of new GoCardless Bank Account Data
-accounts is unclear enough that it should not be selected without written
-commercial confirmation.
+Other European aggregators are real diligence candidates, not hypothetical
+substitutes. GoCardless Bank Account Data operates as an AISP across the EEA;
+Kontomatik publishes ten Czech multiple-access connections and explicit Czech
+payment-symbol fields; and Salt Edge has a partner programme for unlicensed
+accounting/ERP applications. Each still needs written commercial terms and live
+business-account field tests. Enable Banking is different: it is technical
+infrastructure for an already regulated TPP and does not lend Invoicey an AISP
+boundary in Czechia.
 
 ### 3. Bank notification email ingestion
 
@@ -333,13 +343,16 @@ idempotency rules as online connectors, not a separate feature path.
 
 1. ~~Run a read-only Fio contract probe~~ / ship Fio connector (Plan 22).
 2. Pilot human-confirmed matching on real Fio payments.
-3. Add statement import as the next adapter/fallback after the live pilot
-   (covers non-Fio users without pretending other banks have clean APIs).
-4. Do **not** schedule KB / RB / Revolut / PSD2 adapters until user bank
-   distribution or commercial intermediary pricing justifies it.
-5. Optionally request Finbricks (or similar) commercial terms when multibank
-   coverage becomes a product priority.
-6. Consider bank-notification signals and pay-by-bank links only as later
+3. Request approved-partner and post-CREDITAS-One terms from CREDITAS.
+4. Run a bounded KB ADAA sandbox proof; do not productionize it until real
+   Czech transaction fields and bank pricing are validated.
+5. Send one RFI and run one live-data bakeoff across Finbricks, GoCardless,
+   Kontomatik and Salt Edge.
+6. Add statement import as a required fallback for history, unsupported account
+   types and consent outages.
+7. Consider own AISP authorisation only as a separate strategic programme after
+   vendor economics and bank demand are measured.
+8. Consider bank-notification signals and pay-by-bank links only as later
    complementary inputs.
 
 ## Open diligence questions
@@ -352,11 +365,12 @@ idempotency rules as online connectors, not a separate feature path.
 - Pending versus booked transactions and reversal semantics?
 - Consent lifetime and renewal UX?
 - Per-connection, per-account, and per-call pricing?
-- Does a multibank provider contractually cover Invoicey without Invoicey
-  holding an AISP/PISP licence?
+- Which legal entity is the AISP and contracts with the end user for each
+  multibank provider?
 - Webhook availability, SLA, incident reporting, and data residency?
 - Can account connections be moved safely between workspaces/issuers?
-- CREDITAS: confirm whether the IB token model still works after 2025 ČOBS move.
+- CREDITAS: confirm approved-partner criteria and whether the proprietary IB
+  token model survives the 2026 CREDITAS One migration.
 
 ## Sources consulted
 
