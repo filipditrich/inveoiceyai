@@ -34,10 +34,10 @@ If a doc disagrees with the code, the doc is right and the code is a bug — or 
 ## Current product research
 
 - [Payment ledger and bank integration](./research/payment-ledger-bank-integration.md)
-  — Fio shipped; Czech bank API matrix concludes other direct adapters are
-  deferred (paid, cert/OAuth-heavy, or PSD2-TPP-only).
-  capture, extraction ladder, approval rules, and bank-signed payment batches
-  for supplier invoices.
+  — provider-neutral ledger, matching model, and the shipped Fio/MONETA baseline.
+- [Czech bank connectivity beyond Fio and MONETA](./research/czech-bank-connectivity-2026.md)
+  — PSD2/AISP boundary, direct-bank options, Finbricks alternatives, and the
+  recommended KB/CREDITAS plus aggregator diligence sequence.
 - [Instant QR payment acceptance](./research/instant-qr-payment-acceptance.md) —
   direction settled (ADR 0050 + 0051), not yet scheduled: a live "ask for an
   amount, watch it land" loop on top of the existing SPAYD QR and bank readers.
